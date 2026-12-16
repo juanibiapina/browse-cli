@@ -276,6 +276,7 @@ Exit 0 is `done`, 3 is `handoff`, 1 is `error`. On a handoff:
 - `needs_secret`: fill the field with the passwords skill flow, using the printed ref.
 - `needs_text`: rerun with `--value`.
 - `uncertain`, `blocked`, `unverified_done`, `stuck`: read the page and the alternatives, act yourself.
+- `step_limit`, `time_limit`: the run stopped partway; nothing needs approval.
 
 Then run the same `browse jev` again to continue.
 
