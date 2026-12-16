@@ -113,8 +113,8 @@ async function main(argv) {
     { goal: opts.goal, values: opts.values, maxSteps: opts.maxSteps, dryRun: opts.dryRun },
     { browser: createSocketBrowser(globalOpts), jev: createTypeSafeJev(apiKey) },
   );
-  console.log(opts.json ? JSON.stringify(result, null, 2) : formatResult(result));
-  process.exit(EXIT[result.status]);
+  const output = opts.json ? JSON.stringify(result, null, 2) : formatResult(result);
+  process.stdout.write(`${output}\n`, () => process.exit(EXIT[result.status]));
 }
 
 module.exports = { main };
