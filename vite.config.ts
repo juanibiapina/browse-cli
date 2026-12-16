@@ -30,6 +30,10 @@ export default defineConfig({
         entryFileNames: "[name].js",
         chunkFileNames: "chunks/[name]-[hash].js",
         assetFileNames: "assets/[name]-[hash][extname]",
+        // Content scripts share one global scope per page, so top-level names from one
+        // bundle would replace same-named minified functions in the other.
+        banner: (chunk) => (chunk.name.startsWith("content/") ? "(() => {" : ""),
+        footer: (chunk) => (chunk.name.startsWith("content/") ? "})();" : ""),
         manualChunks() {
           return undefined;
         },
