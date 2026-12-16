@@ -9,6 +9,8 @@ function responseText(resp) {
   return resp.result?.content?.[0]?.text ?? "";
 }
 
+// The first snapshot pins the run to its tab, so focus changes do not move the run and
+// dialog.info, which the extension does not resolve to the active tab, has a tab id.
 function createSocketBrowser(globalOpts) {
   const call = async (tool, args = {}, timeoutMs = 10000) => {
     const resp = await sendRequest(tool, args, { timeoutMs, globalOpts });
@@ -20,10 +22,15 @@ function createSocketBrowser(globalOpts) {
 
   return {
     dialog: async () => {
+      if (globalOpts.tabId === undefined) return null;
       const info = await call("dialog.info");
       return info.hasDialog ? { type: info.type, message: info.message } : null;
     },
-    snapshot: async () => (await call("jev.snapshot")).snapshot,
+    snapshot: async () => {
+      const { snapshot, tabId } = await call("jev.snapshot");
+      globalOpts.tabId = tabId;
+      return snapshot;
+    },
     act: async (action) => {
       const result = await call("jev.act", { action });
       return result.refused ? { refused: result.refused } : { executed: true };

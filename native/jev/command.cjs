@@ -108,7 +108,7 @@ async function main(argv) {
     console.error("Error: TYPESAFE_API_KEY is not set. browse jev sends page text and controls to api.typesafe.ai.");
     process.exit(1);
   }
-  const globalOpts = opts.tabId !== undefined ? { tabId: opts.tabId } : {};
+  const globalOpts = { tabId: opts.tabId };
   const result = await runJev(
     { goal: opts.goal, values: opts.values, maxSteps: opts.maxSteps, dryRun: opts.dryRun },
     { browser: createSocketBrowser(globalOpts), jev: createTypeSafeJev(apiKey) },

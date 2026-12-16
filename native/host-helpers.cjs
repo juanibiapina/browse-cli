@@ -344,6 +344,10 @@ function formatToolContent(result, log = () => {}) {
     return text(msg);
   }
 
+  if (result.snapshot) {
+    return text(JSON.stringify({ snapshot: result.snapshot, tabId: result._resolvedTabId }));
+  }
+
   if (result.value !== undefined) {
     return text(typeof result.value === "string" ? result.value : JSON.stringify(result.value, null, 2));
   }
