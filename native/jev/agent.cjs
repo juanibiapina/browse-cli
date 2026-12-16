@@ -7,7 +7,7 @@
 //   jev:     ask(body, { signal }) -> { answers, usage: { inputTokens }, ms }
 
 const Q = require("./questions.cjs");
-const { buildStepRequest, readDecision } = require("./request.cjs");
+const { buildStepRequest, buildGoalMetRequest, readDecision } = require("./request.cjs");
 const { gateByFacts, gateByLasting } = require("./gate.cjs");
 
 class TimeLimit extends Error {}
@@ -122,7 +122,10 @@ async function runJev(options, { browser, jev }) {
       const { alternatives } = decision;
 
       if (decision.op === "DONE") {
-        return decision.goalMet >= Q.GOAL_MET_THRESHOLD
+        const verdict = await ask(buildGoalMetRequest(goal, snapshot, history));
+        const goalMet = verdict.answers.goal_met?.noul;
+        if (!Number.isFinite(goalMet)) throw new Error("Invalid answer to goal_met");
+        return goalMet >= Q.GOAL_MET_THRESHOLD
           ? finish("done")
           : finish("handoff", { reason: "unverified_done", alternatives });
       }

@@ -94,7 +94,6 @@ function choiceAnswer(keys: string[], choice: string, p: number) {
 function stepAnswers(q: any, step: Step) {
   const answers: Record<string, any> = {
     operation: choiceAnswer(Object.keys(q.operation.criteria), step.op, step.pOp ?? 0.95),
-    goal_met: { type: "noul", noul: step.goalMet ?? 0.05 },
   };
   for (const head of ["click_target", "type_target", "select_target"]) {
     if (q[head]) {
@@ -118,8 +117,12 @@ function fakeJev({
 }) {
   const bodies: any[] = [];
   const queue = [...steps];
+  let last: Step | undefined;
   const answer = (body: any) => {
     const q = body.questions;
+    if (q.goal_met) {
+      return { goal_met: { type: "noul", noul: last?.goalMet ?? 0.05 } };
+    }
     if (q.lasting_effect) {
       return { lasting_effect: { type: "noul", noul: lasting(body) } };
     }
@@ -130,6 +133,7 @@ function fakeJev({
     if (!step) {
       throw new Error("no scripted step left");
     }
+    last = step;
     return stepAnswers(q, step);
   };
   return {
@@ -414,7 +418,6 @@ describe("runJev", () => {
       ask: async () => ({
         answers: {
           operation: { choice: "TYPE", confidence: 1, probabilities: { TYPE: 1 } },
-          goal_met: { noul: 0 },
         },
         usage: { inputTokens: 1 },
         ms: 1,

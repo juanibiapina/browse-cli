@@ -91,6 +91,26 @@ function targetCriterion(key, { action, element }) {
   return c;
 }
 
+function recentActions(history) {
+  return history.slice(-Q.HISTORY_SIZE).map((step) => ({
+    action: describeForModel(step),
+    page_changed: step.pageChanged,
+    ...(step.refused ? { refused: step.refused } : {}),
+  }));
+}
+
+// Asked only after the step picks DONE, without the element list, which pulls the answer down.
+function buildGoalMetRequest(goal, snapshot, history) {
+  return {
+    state: {
+      goal,
+      page: { url: snapshot.url, title: snapshot.title, text: snapshot.text },
+      recent_actions: recentActions(history),
+    },
+    questions: { goal_met: Q.goalMet },
+  };
+}
+
 function buildStepRequest(goal, snapshot, { values, history }) {
   const offer = buildOffer(snapshot, { values, history });
   const questions = {
@@ -99,7 +119,6 @@ function buildStepRequest(goal, snapshot, { values, history }) {
       instructions: { goal, rules: Q.NEXT_ACTION },
       criteria: Object.fromEntries(offer.operations.map((op) => [op, Q.OPERATIONS[op]])),
     },
-    goal_met: Q.goalMet,
   };
   for (const op of TARGETED) {
     const keys = Object.keys(offer.targets[op]);
@@ -117,11 +136,7 @@ function buildStepRequest(goal, snapshot, { values, history }) {
     elements: snapshot.elements.map(({ facts, op, ...el }) =>
       op === "TYPE" && !facts.secret ? { ...el, value: el.value ?? "" } : el,
     ),
-    recent_actions: history.slice(-Q.HISTORY_SIZE).map((step) => ({
-      action: describeForModel(step),
-      page_changed: step.pageChanged,
-      ...(step.refused ? { refused: step.refused } : {}),
-    })),
+    recent_actions: recentActions(history),
   };
   if (values.length > 0) state.text_values = values;
 
@@ -161,10 +176,6 @@ function readDecision(answers, offer) {
   const operation = checkedChoice(answers, "operation", offer.operations);
   const op = operation.choice;
   const pOp = operation.probabilities;
-  const goalMet = answers.goal_met;
-  if (!goalMet || !Number.isFinite(goalMet.noul)) {
-    throw new Error("Invalid answer to goal_met; nothing was executed");
-  }
 
   const ranked = [];
   for (const o of offer.operations) {
@@ -203,7 +214,7 @@ function readDecision(answers, offer) {
     .slice(0, Q.ALTERNATIVES)
     .map(({ action, label, p: joint }) => ({ action, label, p: joint }));
 
-  return { op, goalMet: goalMet.noul, chosen, alternatives };
+  return { op, chosen, alternatives };
 }
 
-module.exports = { buildStepRequest, readDecision };
+module.exports = { buildStepRequest, buildGoalMetRequest, readDecision };
