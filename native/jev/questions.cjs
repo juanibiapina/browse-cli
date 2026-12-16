@@ -5,7 +5,7 @@ const MODEL = "jev-1.14.0";
 
 const LASTING_EFFECT_THRESHOLD = 0.3;
 const CERTAINTY_THRESHOLD = 0.5;
-const GOAL_MET_THRESHOLD = 0.8;
+const GOAL_MET_THRESHOLD = 0.7;
 const MAX_STEPS = 20;
 const TIME_LIMIT_MS = 120000;
 const STUCK_AFTER = 3;

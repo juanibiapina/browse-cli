@@ -83,7 +83,8 @@ function buildOffer(snapshot, { values, history }) {
 
 function targetCriterion(key, { action, element }) {
   const c = { element: `${key}: ${labelFor(action, element)}` };
-  if (element.value !== undefined) c.current_value = element.value;
+  if (element.op === "TYPE" && !element.facts.secret) c.current_value = element.value ?? "";
+  else if (element.value !== undefined) c.current_value = element.value;
   for (const k of ["checked", "expanded", "selected"]) {
     if (element[k] !== undefined) c[k] = element[k];
   }
@@ -113,7 +114,9 @@ function buildStepRequest(goal, snapshot, { values, history }) {
   const state = {
     goal,
     page: { url: snapshot.url, title: snapshot.title, text: snapshot.text },
-    elements: snapshot.elements.map(({ facts, op, ...el }) => el),
+    elements: snapshot.elements.map(({ facts, op, ...el }) =>
+      op === "TYPE" && !facts.secret ? { ...el, value: el.value ?? "" } : el,
+    ),
     recent_actions: history.slice(-Q.HISTORY_SIZE).map((step) => ({
       action: describeForModel(step),
       page_changed: step.pageChanged,
