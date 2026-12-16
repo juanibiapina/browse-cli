@@ -1,5 +1,3 @@
-// The jev port backed by the TypeSafe SDK.
-
 const { TypeSafeClient } = require("@typesafe-ai/sdk");
 const { MODEL } = require("./questions.cjs");
 

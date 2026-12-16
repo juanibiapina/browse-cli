@@ -1,5 +1,3 @@
-// Builds the step request from a snapshot and reads the decision from its answers.
-
 const Q = require("./questions.cjs");
 
 const TARGETED = ["CLICK", "TYPE", "SELECT"];
@@ -164,7 +162,6 @@ function checkedChoice(answers, name, keys) {
   return answer;
 }
 
-// Per operation, the probability of each target given the operation.
 function targetProbabilities(answers, offer, op) {
   const keys = Object.keys(offer.targets[op]);
   if (keys.length === 1) return { [keys[0]]: 1 };

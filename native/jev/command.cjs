@@ -1,5 +1,3 @@
-// `browse jev "<goal>"`: argument parsing, adapters, output and exit codes.
-
 const { runJev } = require("./agent.cjs");
 const { createSocketBrowser } = require("./browser.cjs");
 const { createTypeSafeJev } = require("./typesafe.cjs");
@@ -55,7 +53,6 @@ function fmtAction(action, label) {
 const shellQuote = (s) => `'${s.replace(/'/g, `'\\''`)}'`;
 const fill = (ref, value) => `browse form.fill --data ${shellQuote(JSON.stringify([{ ref, value }]))}`;
 
-// The command that carries out a handed-off action with the existing commands.
 function approvalCommand(action) {
   if (action.op === "CLICK") return `browse click --ref ${action.ref}`;
   // ENTER is only offered right after typing, so the field still has focus.

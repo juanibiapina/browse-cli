@@ -1,5 +1,3 @@
-// The browser port backed by the native host socket.
-
 const { sendRequest } = require("../socket-client.cjs");
 
 const SETTLE_LIMIT_MS = 3000;

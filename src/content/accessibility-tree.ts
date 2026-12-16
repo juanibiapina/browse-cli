@@ -1436,7 +1436,7 @@ function jevDescribe(el: Element) {
     const value = el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement
       ? el.value
       : (el.textContent || "");
-    if (value) item.value = value.slice(0, 200);
+    if (value) item.value = value;
   }
   if (el instanceof HTMLSelectElement) {
     const selected = el.options[el.selectedIndex];
