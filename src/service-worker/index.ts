@@ -16,6 +16,20 @@ function getFrameIdForTab(tabId: number): number {
   return frameContexts.get(tabId) ?? 0;
 }
 
+function assertTopFrame(tabId: number): void {
+  if (getFrameIdForTab(tabId) !== 0) {
+    throw new Error("browse jev works only in the top frame. Run 'browse frame.main' first.");
+  }
+}
+
+// A native dialog opened by the input blocks the CDP call until it closes.
+// The loop finds the dialog with DIALOG_INFO before its next snapshot.
+const INPUT_LIMIT_MS = 3000;
+
+function withInputLimit(input: Promise<void>): Promise<void> {
+  return Promise.race([input, new Promise<void>((resolve) => setTimeout(resolve, INPUT_LIMIT_MS))]);
+}
+
 const screenshotCache = new Map<string, { base64: string; width: number; height: number }>();
 let screenshotCounter = 0;
 
@@ -1171,6 +1185,38 @@ export async function handleMessage(
       } catch (err) {
         return { error: "Content script not loaded. Try refreshing the page." };
       }
+    }
+
+    case "JEV_SNAPSHOT": {
+      if (!tabId) throw new Error("No tabId provided");
+      assertTopFrame(tabId);
+      try {
+        const snapshot = await chrome.tabs.sendMessage(tabId, { type: "JEV_SNAPSHOT" }, { frameId: 0 });
+        return { snapshot };
+      } catch (err) {
+        return { error: "Content script not loaded. Try refreshing the page." };
+      }
+    }
+
+    case "JEV_ACT": {
+      if (!tabId) throw new Error("No tabId provided");
+      assertTopFrame(tabId);
+      const action = message.action;
+      let located;
+      try {
+        located = await chrome.tabs.sendMessage(tabId, { type: "JEV_LOCATE", action }, { frameId: 0 });
+      } catch (err) {
+        return { error: "Content script not loaded. Try refreshing the page." };
+      }
+      if (located.refused) return { refused: located.refused };
+      if (action.op === "CLICK") {
+        await withInputLimit(cdp.click(tabId, located.x, located.y, "left", 1, 0));
+      } else if (action.op === "TYPE") {
+        await withInputLimit(cdp.type(tabId, action.text));
+      } else if (action.op === "ENTER") {
+        await withInputLimit(cdp.pressKey(tabId, "Enter"));
+      }
+      return { executed: true };
     }
 
     case "HOVER_REF": {

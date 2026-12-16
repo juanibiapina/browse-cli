@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Add `browse jev`, which drives a tab toward a goal with TypeSafe Jev and hands back control before submitting or changing state
+
 ### Changed
 - **Forked and renamed** - Project forked from [surf-cli](https://github.com/nicobailon/surf-cli) by Nico Bailon and renamed to `browse-cli`. The following changes were made:
   - npm package: `surf-cli` -> `@juanibiapina/browse-cli`

@@ -648,6 +648,10 @@ function mapToolToMessage(tool, args, tabId) {
       return { type: "DIALOG_DISMISS", ...baseMsg };
     case "dialog.info":
       return { type: "DIALOG_INFO", ...baseMsg };
+    case "jev.snapshot":
+      return { type: "JEV_SNAPSHOT", ...baseMsg };
+    case "jev.act":
+      return { type: "JEV_ACT", action: a.action, ...baseMsg };
     case "emulate.network":
       return { type: "EMULATE_NETWORK", preset: a.preset, ...baseMsg };
     case "emulate.cpu":

@@ -33,6 +33,9 @@
     "README.md",
     "LICENSE"
   ],
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "vite build --watch --mode development",
     "build": "vite build",
@@ -49,6 +52,7 @@
     "uninstall:native": "node scripts/uninstall-native-host.cjs"
   },
   "dependencies": {
+    "@typesafe-ai/sdk": "^0.7.0",
     "buffer": "^6.0.3",
     "crypto-browserify": "^3.12.1",
     "events": "^3.3.0",

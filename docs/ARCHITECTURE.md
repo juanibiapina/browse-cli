@@ -113,6 +113,7 @@ browse-cli/
 |   +-- host.cjs            # Native host server
 |   +-- protocol.cjs        # Message encoding
 |   +-- host-helpers.cjs    # Tool-to-message mapping
+|   +-- jev/                # `browse jev` loop; runs in the CLI process, keeping the API key out of Chrome
 |
 +-- src/                    # Chrome extension (TypeScript)
 |   +-- service-worker/     # Background script, message routing

@@ -320,6 +320,21 @@ browse network.stats                    # Capture statistics
 Storage location: `/tmp/browse/` (override with `--network-path` or `BROWSE_NETWORK_PATH` env).
 Auto-cleanup: 24 hours TTL, 200MB max.
 
+### Goal-driven browsing (Jev)
+
+`browse jev` drives the current tab toward a goal. [TypeSafe](https://typesafe.ai)'s Jev model picks each click, scroll or selection, and Browse carries it out. It returns control before anything with a lasting effect: submitting a POST form, typing a password, downloading, or a click that likely sends, saves, buys, deletes or changes a setting.
+
+```bash
+export TYPESAFE_API_KEY=...
+browse jev "open the article about Ada Lovelace"
+browse jev "search for red shoes" --value "red shoes"   # text the run may type
+browse jev "post the comment hello" --value hello --dry-run
+```
+
+Each step sends the page's URL, title, visible text and controls to `api.typesafe.ai`. Jev never writes text: the run types only strings given with `--value`.
+
+A run ends as `done` (exit 0), `handoff` (exit 3) or `error` (exit 1). A handoff names the proposed action by ref and prints the command that performs it. To continue, perform it (for example `browse click --ref e14`) and run the same `browse jev` again.
+
 ## Global Options
 
 ```bash

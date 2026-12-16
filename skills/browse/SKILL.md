@@ -260,6 +260,25 @@ browse wait.element ".missing" --auto-capture --timeout 2000
 # Saves to /tmp/browse-error-*.png
 ```
 
+## Goal-Driven Browsing (Jev)
+
+`browse jev "<goal>"` runs several steps by itself and hands back control before lasting effects. It needs `TYPESAFE_API_KEY`, and it sends page text to TypeSafe.
+
+```bash
+browse jev "open the pricing page"
+browse jev "search for red shoes" --value "red shoes"   # every string it may type
+browse jev "..." --dry-run                             # next step only, executes nothing
+```
+
+Exit 0 is `done`, 3 is `handoff`, 1 is `error`. On a handoff:
+
+- `submits_form`, `lasting_effect`, `download`: get the user's approval, then run the printed `approve:` command.
+- `needs_secret`: fill the field with the passwords skill flow, using the printed ref.
+- `needs_text`: rerun with `--value`.
+- `uncertain`, `blocked`, `unverified_done`, `stuck`: read the page and the alternatives, act yourself.
+
+Then run the same `browse jev` again to continue.
+
 ## Common Options
 
 ```bash

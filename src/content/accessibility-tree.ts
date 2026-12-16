@@ -150,6 +150,87 @@ function getResolvedRole(element: Element): string {
   return explicitRole;
 }
 
+function getName(element: Element): string {
+  const tag = element.tagName.toLowerCase();
+
+  const labelledBy = element.getAttribute('aria-labelledby');
+  if (labelledBy) {
+    const names = labelledBy.split(/\s+/).map(id => {
+      const el = document.getElementById(id);
+      return el?.textContent?.trim() || '';
+    }).filter(Boolean);
+    if (names.length) {
+      const joined = names.join(' ');
+      return joined.length > 100 ? joined.substring(0, 100) + '...' : joined;
+    }
+  }
+
+  if (tag === "select") {
+    const select = element as HTMLSelectElement;
+    const selected = select.querySelector("option[selected]") || 
+      (select.selectedIndex >= 0 ? select.options[select.selectedIndex] : null);
+    if (selected?.textContent?.trim()) return selected.textContent.trim();
+  }
+
+  const ariaLabel = element.getAttribute("aria-label");
+  if (ariaLabel?.trim()) return ariaLabel.trim();
+
+  const placeholder = element.getAttribute("placeholder");
+  if (placeholder?.trim()) return placeholder.trim();
+
+  const title = element.getAttribute("title");
+  if (title?.trim()) return title.trim();
+
+  const alt = element.getAttribute("alt");
+  if (alt?.trim()) return alt.trim();
+
+  if (element.id) {
+    const label = document.querySelector(`label[for="${element.id}"]`);
+    if (label?.textContent?.trim()) return label.textContent.trim();
+  }
+
+  if (tag === "input") {
+    const input = element as HTMLInputElement;
+    const type = element.getAttribute("type") || "";
+    const value = element.getAttribute("value");
+    if (type === "submit" && value?.trim()) return value.trim();
+    if (input.type !== "password" && input.value && input.value.length < 50 && input.value.trim()) return input.value.trim();
+  }
+
+  if (["button", "a", "summary"].includes(tag)) {
+    let textContent = "";
+    for (const node of element.childNodes) {
+      if (node.nodeType === Node.TEXT_NODE) {
+        textContent += node.textContent;
+      }
+    }
+    if (textContent.trim()) return textContent.trim();
+  }
+
+  if (/^h[1-6]$/.test(tag)) {
+    const text = element.textContent;
+    if (text?.trim()) {
+      const t = text.trim();
+      return t.length > 100 ? t.substring(0, 100) + "..." : t;
+    }
+  }
+
+  if (tag === "img") return "";
+
+  let directText = "";
+  for (const node of element.childNodes) {
+    if (node.nodeType === Node.TEXT_NODE) {
+      directText += node.textContent;
+    }
+  }
+  if (directText?.trim() && directText.trim().length >= 3) {
+    const text = directText.trim();
+    return text.length > 100 ? text.substring(0, 100) + "..." : text;
+  }
+
+  return "";
+}
+
 if (!window.__piElementMap) window.__piElementMap = {};
 
 let globalRefCounter = 0;
@@ -395,87 +476,6 @@ function generateAccessibilityTree(
 
     function getRole(element: Element): string {
       return getResolvedRole(element);
-    }
-
-    function getName(element: Element): string {
-      const tag = element.tagName.toLowerCase();
-
-      const labelledBy = element.getAttribute('aria-labelledby');
-      if (labelledBy) {
-        const names = labelledBy.split(/\s+/).map(id => {
-          const el = document.getElementById(id);
-          return el?.textContent?.trim() || '';
-        }).filter(Boolean);
-        if (names.length) {
-          const joined = names.join(' ');
-          return joined.length > 100 ? joined.substring(0, 100) + '...' : joined;
-        }
-      }
-
-      if (tag === "select") {
-        const select = element as HTMLSelectElement;
-        const selected = select.querySelector("option[selected]") || 
-          (select.selectedIndex >= 0 ? select.options[select.selectedIndex] : null);
-        if (selected?.textContent?.trim()) return selected.textContent.trim();
-      }
-
-      const ariaLabel = element.getAttribute("aria-label");
-      if (ariaLabel?.trim()) return ariaLabel.trim();
-
-      const placeholder = element.getAttribute("placeholder");
-      if (placeholder?.trim()) return placeholder.trim();
-
-      const title = element.getAttribute("title");
-      if (title?.trim()) return title.trim();
-
-      const alt = element.getAttribute("alt");
-      if (alt?.trim()) return alt.trim();
-
-      if (element.id) {
-        const label = document.querySelector(`label[for="${element.id}"]`);
-        if (label?.textContent?.trim()) return label.textContent.trim();
-      }
-
-      if (tag === "input") {
-        const input = element as HTMLInputElement;
-        const type = element.getAttribute("type") || "";
-        const value = element.getAttribute("value");
-        if (type === "submit" && value?.trim()) return value.trim();
-        if (input.type !== "password" && input.value && input.value.length < 50 && input.value.trim()) return input.value.trim();
-      }
-
-      if (["button", "a", "summary"].includes(tag)) {
-        let textContent = "";
-        for (const node of element.childNodes) {
-          if (node.nodeType === Node.TEXT_NODE) {
-            textContent += node.textContent;
-          }
-        }
-        if (textContent.trim()) return textContent.trim();
-      }
-
-      if (/^h[1-6]$/.test(tag)) {
-        const text = element.textContent;
-        if (text?.trim()) {
-          const t = text.trim();
-          return t.length > 100 ? t.substring(0, 100) + "..." : t;
-        }
-      }
-
-      if (tag === "img") return "";
-
-      let directText = "";
-      for (const node of element.childNodes) {
-        if (node.nodeType === Node.TEXT_NODE) {
-          directText += node.textContent;
-        }
-      }
-      if (directText?.trim() && directText.trim().length >= 3) {
-        const text = directText.trim();
-        return text.length > 100 ? text.substring(0, 100) + "..." : text;
-      }
-
-      return "";
     }
 
     interface AriaProps {
@@ -846,87 +846,6 @@ function generateYamlTree(
 
     function getRole(element: Element): string {
       return getResolvedRole(element);
-    }
-
-    function getName(element: Element): string {
-      const tag = element.tagName.toLowerCase();
-
-      const labelledBy = element.getAttribute('aria-labelledby');
-      if (labelledBy) {
-        const names = labelledBy.split(/\s+/).map(id => {
-          const el = document.getElementById(id);
-          return el?.textContent?.trim() || '';
-        }).filter(Boolean);
-        if (names.length) {
-          const joined = names.join(' ');
-          return joined.length > 100 ? joined.substring(0, 100) + '...' : joined;
-        }
-      }
-
-      if (tag === "select") {
-        const select = element as HTMLSelectElement;
-        const selected = select.querySelector("option[selected]") || 
-          (select.selectedIndex >= 0 ? select.options[select.selectedIndex] : null);
-        if (selected?.textContent?.trim()) return selected.textContent.trim();
-      }
-
-      const ariaLabel = element.getAttribute("aria-label");
-      if (ariaLabel?.trim()) return ariaLabel.trim();
-
-      const placeholder = element.getAttribute("placeholder");
-      if (placeholder?.trim()) return placeholder.trim();
-
-      const title = element.getAttribute("title");
-      if (title?.trim()) return title.trim();
-
-      const alt = element.getAttribute("alt");
-      if (alt?.trim()) return alt.trim();
-
-      if (element.id) {
-        const label = document.querySelector(`label[for="${element.id}"]`);
-        if (label?.textContent?.trim()) return label.textContent.trim();
-      }
-
-      if (tag === "input") {
-        const input = element as HTMLInputElement;
-        const type = element.getAttribute("type") || "";
-        const value = element.getAttribute("value");
-        if (type === "submit" && value?.trim()) return value.trim();
-        if (input.type !== "password" && input.value && input.value.length < 50 && input.value.trim()) return input.value.trim();
-      }
-
-      if (["button", "a", "summary"].includes(tag)) {
-        let textContent = "";
-        for (const node of element.childNodes) {
-          if (node.nodeType === Node.TEXT_NODE) {
-            textContent += node.textContent;
-          }
-        }
-        if (textContent.trim()) return textContent.trim();
-      }
-
-      if (/^h[1-6]$/.test(tag)) {
-        const text = element.textContent;
-        if (text?.trim()) {
-          const t = text.trim();
-          return t.length > 100 ? t.substring(0, 100) + "..." : t;
-        }
-      }
-
-      if (tag === "img") return "";
-
-      let directText = "";
-      for (const node of element.childNodes) {
-        if (node.nodeType === Node.TEXT_NODE) {
-          directText += node.textContent;
-        }
-      }
-      if (directText?.trim() && directText.trim().length >= 3) {
-        const text = directText.trim();
-        return text.length > 100 ? text.substring(0, 100) + "..." : text;
-      }
-
-      return "";
     }
 
     interface AriaProps {
@@ -1393,8 +1312,262 @@ function uploadImage(
   }
 }
 
+const JEV_MAX_ELEMENTS = 250;
+const JEV_MAX_TEXT = 5000;
+const JEV_MAX_OPTIONS = 50;
+
+const JEV_CANDIDATES = [
+  "a[href]", "button", "input:not([type=hidden])", "select", "textarea", "summary",
+  "[contenteditable=true]", "[onclick]",
+  ...["button", "link", "checkbox", "switch", "tab", "menuitem", "menuitemcheckbox", "menuitemradio",
+    "option", "radio", "combobox", "searchbox", "textbox"].map((r) => `[role=${r}]`),
+].join(",");
+
+const JEV_TEXT_INPUT_TYPES = new Set(["", "text", "search", "email", "url", "tel", "password", "number"]);
+
+type JevOp = "CLICK" | "TYPE" | "SELECT";
+
+function jevOp(el: Element): JevOp {
+  const tag = el.tagName.toLowerCase();
+  if (tag === "select" && !(el as HTMLSelectElement).multiple) return "SELECT";
+  if (tag === "textarea" || el.getAttribute("contenteditable") === "true") return "TYPE";
+  if (tag === "input") {
+    const type = (el.getAttribute("type") || "").toLowerCase();
+    return JEV_TEXT_INPUT_TYPES.has(type) ? "TYPE" : "CLICK";
+  }
+  const role = el.getAttribute("role");
+  if (role === "textbox" || role === "searchbox") return "TYPE";
+  return "CLICK";
+}
+
+function jevIsDisabled(el: Element): boolean {
+  return (el as HTMLButtonElement).disabled === true ||
+    el.getAttribute("aria-disabled") === "true" ||
+    el.closest("fieldset:disabled") !== null;
+}
+
+function jevIsVisible(el: Element): boolean {
+  if (el.closest("[aria-hidden=true]")) return false;
+  const style = window.getComputedStyle(el);
+  const rect = el.getBoundingClientRect();
+  return style.display !== "none" && style.visibility !== "hidden" && style.opacity !== "0" &&
+    rect.width > 0 && rect.height > 0;
+}
+
+function jevInViewport(rect: DOMRect): boolean {
+  return rect.top < window.innerHeight && rect.bottom > 0 && rect.left < window.innerWidth && rect.right > 0;
+}
+
+function jevHitTarget(el: Element): Element | null {
+  const rect = el.getBoundingClientRect();
+  const x = rect.left + rect.width / 2;
+  const y = rect.top + rect.height / 2;
+  if (x < 0 || y < 0 || x >= window.innerWidth || y >= window.innerHeight) return null;
+  return document.elementFromPoint(x, y);
+}
+
+function jevHits(el: Element, hit: Element | null): boolean {
+  if (!hit) return false;
+  if (el === hit || el.contains(hit)) return true;
+  const labels = (el as HTMLInputElement).labels;
+  return labels ? Array.from(labels).some((label) => label === hit || label.contains(hit)) : false;
+}
+
+function jevFormMethod(el: Element, form: HTMLFormElement | null): "get" | "post" | undefined {
+  if (!form) return undefined;
+  const method = el.hasAttribute("formmethod")
+    ? (el as HTMLButtonElement).formMethod
+    : form.method;
+  if (method === "dialog") return undefined;
+  return method === "post" ? "post" : "get";
+}
+
+function jevIsSubmitter(el: Element): boolean {
+  if (el instanceof HTMLButtonElement) return el.type === "submit";
+  if (el instanceof HTMLInputElement) return el.type === "submit" || el.type === "image";
+  return false;
+}
+
+function jevIsSecret(el: Element): boolean {
+  if (!(el instanceof HTMLInputElement)) return false;
+  const autocomplete = (el.getAttribute("autocomplete") || "").toLowerCase();
+  return el.type === "password" || autocomplete.split(/\s+/).some((t) => t.startsWith("cc-") || t === "one-time-code");
+}
+
+function jevFacts(el: Element) {
+  const facts: { submits?: "get" | "post"; enterSubmits?: "get" | "post"; secret?: boolean; download?: boolean } = {};
+  if (jevIsSubmitter(el)) facts.submits = jevFormMethod(el, (el as HTMLButtonElement).form);
+  if (el instanceof HTMLInputElement && jevOp(el) === "TYPE") facts.enterSubmits = jevFormMethod(el, el.form);
+  if (jevIsSecret(el)) facts.secret = true;
+  const link = el.closest("a[href]");
+  if (link?.hasAttribute("download")) facts.download = true;
+  for (const key of Object.keys(facts) as (keyof typeof facts)[]) {
+    if (facts[key] === undefined) delete facts[key];
+  }
+  return facts;
+}
+
+function jevLabel(el: Element, name: string): string {
+  const label = name || el.getAttribute("name") || (el.textContent || "").trim() || el.getAttribute("type") || "";
+  const flat = label.replace(/\s+/g, " ").trim();
+  return flat.length > 100 ? `${flat.slice(0, 100)}...` : flat;
+}
+
+function jevRegister(el: Element): { ref: string; role: string; name: string } {
+  const role = getResolvedRole(el);
+  const name = getName(el);
+  const ref = getOrAssignRef(el, role, name);
+  window.__piRefs = window.__piRefs || {};
+  window.__piRefs[ref] = el;
+  getElementMap()[ref] = { element: new WeakRef(el), role, name };
+  return { ref, role, name };
+}
+
+function jevDescribe(el: Element) {
+  const { ref, role, name } = jevRegister(el);
+  const op = jevOp(el);
+  const facts = jevFacts(el);
+  const item: Record<string, unknown> = { ref, role, label: jevLabel(el, name), op };
+  if (op === "TYPE" && !facts.secret) {
+    const value = el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement
+      ? el.value
+      : (el.textContent || "");
+    if (value) item.value = value.slice(0, 200);
+  }
+  if (el instanceof HTMLSelectElement) {
+    const selected = el.options[el.selectedIndex];
+    if (selected) item.value = selected.label;
+    item.options = Array.from(el.options).slice(0, JEV_MAX_OPTIONS)
+      .map((o) => ({ value: o.value, label: o.label }));
+  }
+  if (el instanceof HTMLInputElement && (el.type === "checkbox" || el.type === "radio")) {
+    item.checked = String(el.checked);
+  } else if (el.hasAttribute("aria-checked")) {
+    item.checked = el.getAttribute("aria-checked");
+  }
+  if (el.hasAttribute("aria-expanded")) item.expanded = el.getAttribute("aria-expanded");
+  if (el.hasAttribute("aria-selected")) item.selected = el.getAttribute("aria-selected");
+  const link = el.closest("a[href]") as HTMLAnchorElement | null;
+  if (link) item.href = link.href.split("#")[0];
+  item.facts = facts;
+  return item;
+}
+
+function jevHash(input: string): string {
+  let hash = 5381;
+  for (let i = 0; i < input.length; i++) hash = ((hash << 5) + hash + input.charCodeAt(i)) | 0;
+  return (hash >>> 0).toString(36);
+}
+
+function jevSnapshot() {
+  const inView: Element[] = [];
+  const below: Element[] = [];
+  for (const el of document.querySelectorAll(JEV_CANDIDATES)) {
+    if (!jevIsVisible(el) || jevIsDisabled(el)) continue;
+    if (jevInViewport(el.getBoundingClientRect())) {
+      const hit = jevHitTarget(el);
+      if (hit && !jevHits(el, hit)) continue;
+      inView.push(el);
+    } else {
+      below.push(el);
+    }
+  }
+  const all = [...inView, ...below];
+  const elements = all.slice(0, JEV_MAX_ELEMENTS).map(jevDescribe);
+  const text = (document.body?.innerText || "").replace(/\n{3,}/g, "\n\n").trim().slice(0, JEV_MAX_TEXT);
+  const scroller = document.scrollingElement || document.documentElement;
+  const url = location.href;
+  const fingerprint = jevHash(JSON.stringify([
+    url, text,
+    elements.map((e) => [e.ref, e.value, e.checked, e.expanded, e.selected]),
+  ]));
+  return {
+    url,
+    title: document.title,
+    text,
+    scroll: {
+      up: scroller.scrollTop > 0,
+      down: scroller.scrollTop + window.innerHeight < scroller.scrollHeight - 1,
+    },
+    elements,
+    omitted: all.length - elements.length,
+    fingerprint,
+  };
+}
+
+function jevFind(ref: string): Element | undefined {
+  const entry = getElementMap()[ref];
+  const el = entry?.element.deref() || window.__piRefs?.[ref];
+  return el?.isConnected ? el : undefined;
+}
+
+type JevAction = { op: string; ref?: string; optionValue?: string };
+
+type JevLocated = { refused: string } | { done: true } | { focused: true } | { x: number; y: number };
+
+function jevLocate(action: JevAction): JevLocated {
+  if (action.op === "SCROLL_UP" || action.op === "SCROLL_DOWN") {
+    window.scrollBy({ top: (action.op === "SCROLL_UP" ? -0.8 : 0.8) * window.innerHeight, behavior: "instant" });
+    return { done: true };
+  }
+  const el = action.ref ? jevFind(action.ref) : undefined;
+  if (!el) return { refused: `element ${action.ref} is no longer on the page` };
+  if (jevRegister(el).ref !== action.ref) {
+    return { refused: `element ${action.ref} changed its role or label` };
+  }
+  if (jevIsDisabled(el)) return { refused: `element ${action.ref} is disabled` };
+  if (!jevIsVisible(el)) return { refused: `element ${action.ref} is not visible` };
+
+  if (action.op === "SELECT") {
+    if (!(el instanceof HTMLSelectElement)) return { refused: `element ${action.ref} is not a select` };
+    if (!Array.from(el.options).some((o) => o.value === action.optionValue)) {
+      return { refused: `option ${action.optionValue} is not in ${action.ref}` };
+    }
+    el.value = action.optionValue as string;
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+    return { done: true };
+  }
+
+  el.scrollIntoView({ block: "center", inline: "center", behavior: "instant" });
+  const hit = jevHitTarget(el);
+  if (!jevHits(el, hit)) {
+    const cover = hit ? `<${hit.tagName.toLowerCase()}>` : "nothing";
+    return { refused: `element ${action.ref} is covered by ${cover}` };
+  }
+
+  if (action.op === "TYPE" || action.op === "ENTER") {
+    (el as HTMLElement).focus();
+    if (action.op === "TYPE") {
+      if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
+        el.select();
+      } else {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const selection = window.getSelection();
+        selection?.removeAllRanges();
+        selection?.addRange(range);
+      }
+    }
+    return { focused: true };
+  }
+
+  const blank = el.closest("a[target=_blank]");
+  if (blank) blank.removeAttribute("target");
+  const rect = el.getBoundingClientRect();
+  return { x: Math.round(rect.left + rect.width / 2), y: Math.round(rect.top + rect.height / 2) };
+}
+
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   switch (message.type) {
+    case "JEV_SNAPSHOT": {
+      sendResponse(jevSnapshot());
+      break;
+    }
+    case "JEV_LOCATE": {
+      sendResponse(jevLocate(message.action));
+      break;
+    }
     case "GENERATE_ACCESSIBILITY_TREE": {
       const options = message.options || {};
       

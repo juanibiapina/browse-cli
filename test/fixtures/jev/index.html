@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Fixture shop</title>
+</head>
+<body>
+  <h1>Fixture shop</h1>
+  <nav>
+    <a href="about.html">About</a>
+    <a href="about.html#help">Help</a>
+  </nav>
+
+  <h2>Search</h2>
+  <form action="results.html" method="get">
+    <input type="search" name="q" aria-label="Search products">
+    <button type="submit">Search</button>
+  </form>
+
+  <h2>Cart</h2>
+  <ul id="items">
+    <li>Red shoes <button type="button" class="delete">Delete</button></li>
+    <li>Blue hat <button type="button" class="delete">Delete</button></li>
+  </ul>
+  <p id="status"></p>
+
+  <h2>Comments</h2>
+  <form action="/comments" method="post">
+    <label for="comment">Comment</label>
+    <textarea id="comment" name="comment"></textarea>
+    <button type="submit">Post comment</button>
+  </form>
+
+  <script>
+    for (const button of document.querySelectorAll(".delete")) {
+      button.addEventListener("click", () => {
+        const item = button.closest("li");
+        document.getElementById("status").textContent = "Deleted " + item.firstChild.textContent.trim();
+        item.remove();
+      });
+    }
+  </script>
+</body>
+</html>

@@ -783,6 +783,27 @@ const TOOLS = {
       },
     }
   },
+  jev: {
+    desc: "Goal-driven browsing with TypeSafe Jev",
+    commands: {
+      "jev": {
+        desc: "Drive the tab toward a goal; hands back control before submitting or changing state",
+        args: ["goal"],
+        opts: {
+          value: "Text the run may type (repeatable; --value=<text> for text starting with -)",
+          "max-steps": "Maximum actions (default 20)",
+          "dry-run": "Decide one step and execute nothing",
+          json: "Print the run result as JSON",
+          "tab-id": "Run on this tab instead of the active one",
+        },
+        examples: [
+          { cmd: 'jev "open the article about Ada Lovelace"', desc: "Navigate" },
+          { cmd: 'jev "search for red shoes" --value "red shoes"', desc: "Type a given value" },
+          { cmd: 'jev "post the comment" --value hello --dry-run', desc: "Show the next step only" },
+        ]
+      },
+    }
+  },
 };
 
 const HELP_TOPICS = {
@@ -1073,6 +1094,7 @@ Common Commands:
   search <term>      Search for text in page (alias: find)
   window.new <url>   Create isolated browser window
   wait <seconds>     Wait N seconds
+  jev <goal>         Drive the tab toward a goal with TypeSafe Jev
 
 Quick Examples:
   browse go "https://example.com"
@@ -1445,6 +1467,11 @@ if (args[0] === "config") {
     console.log("Create one with: browse config --init");
   }
   process.exit(0);
+}
+
+if (args[0] === "jev") {
+  require("./jev/command.cjs").main(args.slice(1));
+  return;
 }
 
 const BOOLEAN_FLAGS = ["auto-capture", "json", "stream", "dry-run", "stop-on-error", "fail-fast", "clear", "submit", "all", "case-sensitive", "hard", "annotate", "fullpage", "reset", "no-screenshot", "full", "soft-fail", "has-body", "exclude-static", "v", "vv", "request", "by-tab", "har", "jsonl", "no-save", "no-auto-wait"];
