@@ -32,6 +32,7 @@ function createSocketBrowser(globalOpts) {
       return snapshot;
     },
     act: async (action) => {
+      if (action.op === "WAIT") return { executed: true };
       const result = await call("jev.act", { action });
       return result.refused ? { refused: result.refused } : { executed: true };
     },

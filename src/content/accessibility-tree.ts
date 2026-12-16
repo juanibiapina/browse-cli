@@ -1520,6 +1520,7 @@ function jevWatchNavigation(): void {
 type JevLocated = { refused: string } | { done: true } | { focused: true } | { x: number; y: number };
 
 function jevLocate(action: JevAction): JevLocated {
+  jevWatchNavigation();
   if (action.op === "SCROLL_UP" || action.op === "SCROLL_DOWN") {
     window.scrollBy({ top: (action.op === "SCROLL_UP" ? -0.8 : 0.8) * window.innerHeight, behavior: "instant" });
     return { done: true };
@@ -1532,7 +1533,6 @@ function jevLocate(action: JevAction): JevLocated {
   if (jevIsDisabled(el)) return { refused: `element ${action.ref} is disabled` };
   if (!jevIsVisible(el)) return { refused: `element ${action.ref} is not visible` };
 
-  jevWatchNavigation();
   if (action.op === "SELECT") {
     if (!(el instanceof HTMLSelectElement)) return { refused: `element ${action.ref} is not a select` };
     if (!Array.from(el.options).some((o) => o.value === action.optionValue)) {
