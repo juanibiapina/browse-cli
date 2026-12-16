@@ -1503,6 +1503,16 @@ function jevFind(ref: string): Element | undefined {
 
 type JevAction = { op: string; ref?: string; optionValue?: string };
 
+let jevNavigating = false;
+
+function jevWatchNavigation(): void {
+  jevNavigating = false;
+  const navigation = (window as any).navigation as EventTarget | undefined;
+  navigation?.addEventListener("navigate", (event: any) => {
+    if (!event.destination.sameDocument && !event.downloadRequest) jevNavigating = true;
+  }, { once: true });
+}
+
 type JevLocated = { refused: string } | { done: true } | { focused: true } | { x: number; y: number };
 
 function jevLocate(action: JevAction): JevLocated {
@@ -1518,6 +1528,7 @@ function jevLocate(action: JevAction): JevLocated {
   if (jevIsDisabled(el)) return { refused: `element ${action.ref} is disabled` };
   if (!jevIsVisible(el)) return { refused: `element ${action.ref} is not visible` };
 
+  jevWatchNavigation();
   if (action.op === "SELECT") {
     if (!(el instanceof HTMLSelectElement)) return { refused: `element ${action.ref} is not a select` };
     if (!Array.from(el.options).some((o) => o.value === action.optionValue)) {
@@ -1566,6 +1577,10 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     }
     case "JEV_LOCATE": {
       sendResponse(jevLocate(message.action));
+      break;
+    }
+    case "JEV_NAVIGATING": {
+      sendResponse({ navigating: jevNavigating });
       break;
     }
     case "GENERATE_ACCESSIBILITY_TREE": {

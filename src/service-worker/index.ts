@@ -26,8 +26,34 @@ function assertTopFrame(tabId: number): void {
 // The loop finds the dialog with DIALOG_INFO before its next snapshot.
 const INPUT_LIMIT_MS = 3000;
 
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 function withInputLimit(input: Promise<void>): Promise<void> {
-  return Promise.race([input, new Promise<void>((resolve) => setTimeout(resolve, INPUT_LIMIT_MS))]);
+  return Promise.race([input, delay(INPUT_LIMIT_MS)]);
+}
+
+// The old document reports readyState "complete" until the next one commits, so a
+// navigation started by an action is awaited here before the loop settles and observes.
+function watchTopFrameCommit(tabId: number): { committed: Promise<void>; stop: () => void } {
+  let listener: (details: chrome.webNavigation.WebNavigationTransitionCallbackDetails) => void = () => {};
+  const committed = new Promise<void>((resolve) => {
+    listener = (details) => {
+      if (details.tabId === tabId && details.frameId === 0) resolve();
+    };
+    chrome.webNavigation.onCommitted.addListener(listener);
+  });
+  return { committed, stop: () => chrome.webNavigation.onCommitted.removeListener(listener) };
+}
+
+async function navigationStarted(tabId: number): Promise<boolean> {
+  try {
+    const result = await chrome.tabs.sendMessage(tabId, { type: "JEV_NAVIGATING" }, { frameId: 0 });
+    return result?.navigating === true;
+  } catch {
+    return true;
+  }
 }
 
 const screenshotCache = new Map<string, { base64: string; width: number; height: number }>();
@@ -1209,12 +1235,20 @@ export async function handleMessage(
         return { error: "Content script not loaded. Try refreshing the page." };
       }
       if (located.refused) return { refused: located.refused };
-      if (action.op === "CLICK") {
-        await withInputLimit(cdp.click(tabId, located.x, located.y, "left", 1, 0));
-      } else if (action.op === "TYPE") {
-        await withInputLimit(cdp.type(tabId, action.text));
-      } else if (action.op === "ENTER") {
-        await withInputLimit(cdp.pressKey(tabId, "Enter"));
+      const commit = watchTopFrameCommit(tabId);
+      try {
+        if (action.op === "CLICK") {
+          await withInputLimit(cdp.click(tabId, located.x, located.y, "left", 1, 0));
+        } else if (action.op === "TYPE") {
+          await withInputLimit(cdp.type(tabId, action.text));
+        } else if (action.op === "ENTER") {
+          await withInputLimit(cdp.pressKey(tabId, "Enter"));
+        }
+        if (await navigationStarted(tabId)) {
+          await Promise.race([commit.committed, delay(INPUT_LIMIT_MS)]);
+        }
+      } finally {
+        commit.stop();
       }
       return { executed: true };
     }
