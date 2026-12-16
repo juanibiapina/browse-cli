@@ -201,6 +201,21 @@ describe("runJev", () => {
     expect(result.usage.requests).toBeGreaterThanOrEqual(3);
   });
 
+  it("asks goal_met once, after DONE, without the element list", async () => {
+    const site = fakeSite(wiki, "/");
+    const jev = fakeJev({
+      steps: [
+        { op: "CLICK", target: "e1" },
+        { op: "DONE", goalMet: 0.75 },
+      ],
+    });
+    const result = await runJev({ goal: "open science" }, { browser: site.browser, jev: jev.jev });
+    expect(result.status).toBe("done");
+    const goalMet = jev.bodies.filter((b) => b.questions.goal_met);
+    expect(goalMet).toHaveLength(1);
+    expect(Object.keys(goalMet[0].state)).toEqual(["goal", "page", "recent_actions"]);
+  });
+
   it("hands off unverified_done when goal_met is low", async () => {
     const site = fakeSite(wiki, "/");
     const { jev } = fakeJev({ steps: [{ op: "DONE", goalMet: 0.4 }] });
