@@ -246,6 +246,14 @@ function getOrAssignRef(element: Element, role: string, name: string): string {
   return ref;
 }
 
+function registerRef(element: Element, role: string, name: string): string {
+  const ref = getOrAssignRef(element, role, name);
+  window.__piRefs = window.__piRefs || {};
+  window.__piRefs[ref] = element;
+  getElementMap()[ref] = { element: new WeakRef(element), role, name };
+  return ref;
+}
+
 function detectModalStates(): ModalState[] {
   const modals: ModalState[] = [];
   
@@ -1416,11 +1424,7 @@ function jevLabel(el: Element, name: string): string {
 function jevRegister(el: Element): { ref: string; role: string; name: string } {
   const role = getResolvedRole(el);
   const name = getName(el);
-  const ref = getOrAssignRef(el, role, name);
-  window.__piRefs = window.__piRefs || {};
-  window.__piRefs[ref] = el;
-  getElementMap()[ref] = { element: new WeakRef(el), role, name };
-  return { ref, role, name };
+  return { ref: registerRef(el, role, name), role, name };
 }
 
 function jevDescribe(el: Element) {
@@ -1698,7 +1702,6 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     case "LOCATE_ROLE": {
       try {
         const { role, name, all } = message;
-        const elementMap = getElementMap();
         
         // Mapping of role to possible selectors
         const implicitRoles: Record<string, string[]> = {
@@ -1766,10 +1769,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         
         // Generate refs for matches
         const results = matches.map(el => {
-          const ref = getOrAssignRef(el, role, name || '');
-          window.__piRefs = window.__piRefs || {};
-          window.__piRefs[ref] = el;
-          elementMap[ref] = { element: new WeakRef(el), role, name: name || '' };
+          const ref = registerRef(el, role, name || '');
           return { ref, text: el.textContent?.trim().slice(0, 50) };
         });
         
@@ -1786,7 +1786,6 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     case "LOCATE_TEXT": {
       try {
         const { text, exact } = message;
-        const elementMap = getElementMap();
         
         // Find elements containing the text
         const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
@@ -1820,11 +1819,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           (a.textContent?.length || 0) - (b.textContent?.length || 0)
         )[0];
         
-        const role = getResolvedRole(el);
-        const ref = getOrAssignRef(el, role, text);
-        window.__piRefs = window.__piRefs || {};
-        window.__piRefs[ref] = el;
-        elementMap[ref] = { element: new WeakRef(el), role, name: text };
+        const ref = registerRef(el, getResolvedRole(el), text);
         
         sendResponse({ ref, text: el.textContent?.trim().slice(0, 50) });
       } catch (err) {
@@ -1835,7 +1830,6 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     case "LOCATE_LABEL": {
       try {
         const { label } = message;
-        const elementMap = getElementMap();
         
         // Find label element
         const labels = document.querySelectorAll('label');
@@ -1872,11 +1866,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           break;
         }
         
-        const role = getResolvedRole(input);
-        const ref = getOrAssignRef(input, role, label);
-        window.__piRefs = window.__piRefs || {};
-        window.__piRefs[ref] = input;
-        elementMap[ref] = { element: new WeakRef(input), role, name: label };
+        const ref = registerRef(input, getResolvedRole(input), label);
         
         sendResponse({ ref, label });
       } catch (err) {

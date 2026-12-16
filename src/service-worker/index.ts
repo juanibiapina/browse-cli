@@ -274,7 +274,6 @@ chrome.tabs.onRemoved.addListener((tabId) => {
  */
 async function waitForRuntimeReady(tabId: number, timeoutMs = 10000): Promise<void> {
   const deadline = Date.now() + timeoutMs;
-  const delay = (ms: number) => new Promise(r => setTimeout(r, ms));
   
   // Poll until we can successfully evaluate JS
   while (Date.now() < deadline) {

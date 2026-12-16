@@ -81,10 +81,12 @@ function buildOffer(snapshot, { values, history }) {
   return { operations, targets, fixed };
 }
 
+const shownValue = (el) => (el.op === "TYPE" && !el.facts.secret ? el.value ?? "" : el.value);
+
 function targetCriterion(key, { action, element }) {
   const c = { element: `${key}: ${labelFor(action, element)}` };
-  if (element.op === "TYPE" && !element.facts.secret) c.current_value = element.value ?? "";
-  else if (element.value !== undefined) c.current_value = element.value;
+  const value = shownValue(element);
+  if (value !== undefined) c.current_value = value;
   for (const k of ["checked", "expanded", "selected"]) {
     if (element[k] !== undefined) c[k] = element[k];
   }
@@ -133,9 +135,10 @@ function buildStepRequest(goal, snapshot, { values, history }) {
   const state = {
     goal,
     page: { url: snapshot.url, title: snapshot.title, text: snapshot.text },
-    elements: snapshot.elements.map(({ facts, op, ...el }) =>
-      op === "TYPE" && !facts.secret ? { ...el, value: el.value ?? "" } : el,
-    ),
+    elements: snapshot.elements.map((el) => {
+      const { facts, op, ...shown } = el;
+      return { ...shown, value: shownValue(el) };
+    }),
     recent_actions: recentActions(history),
   };
   if (values.length > 0) state.text_values = values;
@@ -178,6 +181,7 @@ function readDecision(answers, offer) {
   const pOp = operation.probabilities;
 
   const ranked = [];
+  const targetProbs = {};
   for (const o of offer.operations) {
     if (o in offer.fixed) ranked.push({ key: o, ...candidate(offer.fixed[o], pOp[o]) });
     if (!TARGETED.includes(o)) continue;
@@ -189,6 +193,7 @@ function readDecision(answers, offer) {
       if (o === op) throw err;
       continue;
     }
+    targetProbs[o] = probs;
     for (const [k, p] of Object.entries(probs)) {
       ranked.push({ key: `${o}:${k}`, ...candidate(offer.targets[o][k], pOp[o] * p) });
     }
@@ -206,7 +211,7 @@ function readDecision(answers, offer) {
     const key = keys.length === 1 ? keys[0] : answers[HEAD[op]].choice;
     chosenKey = `${op}:${key}`;
     entry = offer.targets[op][key];
-    p = Math.min(pOp[op], targetProbabilities(answers, offer, op)[key]);
+    p = Math.min(pOp[op], targetProbs[op][key]);
   }
   const chosen = entry ? { ...candidate(entry, p), element: entry.element } : null;
   const alternatives = ranked
