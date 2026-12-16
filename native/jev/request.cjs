@@ -79,6 +79,17 @@ function buildOffer(snapshot, { values, history }) {
   return { operations, targets, fixed };
 }
 
+const HREF_LIMIT = 120;
+
+function shownHref(href) {
+  try {
+    const url = new URL(href);
+    return (url.host + url.pathname).slice(0, HREF_LIMIT);
+  } catch {
+    return href.slice(0, HREF_LIMIT);
+  }
+}
+
 const shownValue = (el) => (el.op === "TYPE" && !el.facts.secret ? el.value ?? "" : el.value);
 
 function targetCriterion(key, { action, element }) {
@@ -135,7 +146,9 @@ function buildStepRequest(goal, snapshot, { values, history }) {
     page: { url: snapshot.url, title: snapshot.title, text: snapshot.text },
     elements: snapshot.elements.map((el) => {
       const { facts, op, ...shown } = el;
-      return { ...shown, value: shownValue(el) };
+      const element = { ...shown, value: shownValue(el) };
+      if (el.href) element.href = shownHref(el.href);
+      return element;
     }),
     recent_actions: recentActions(history),
   };
